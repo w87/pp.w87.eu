@@ -1,29 +1,32 @@
 <?php
-/**
- * Pleasant PHP       ___ ____          
+/** Petit PHP W87.EU  ___ ____ 
  *  _ __ _ __ __ __ _( _ )__  |___ _  _ 
  * | '_ \ '_ \\ V  V / _ \ / // -_) || |
  * | .__/ .__(_)_/\_/\___//_(_)___|\_,_|
  * |_|==|_|=============================
  * A set of useful methods and variables
- * 
+ *  
  * @package   pp.w87.eu
- * @version   2026.02.12
- * @see       https://app.w87.eu/codeInfo?app=pp.w87.eu&file=pp.w87.eu.php
+ * @version   2026.12.12
+ * @see       https://app.w87.eu/codeInfo?app=pp.w87.eu&file=petit.php
  * @see       https://pp.w87.eu/
  * @author    Walerian Walawski <https://w87.eu/?contact>
  * @link      https://w87.eu/
- * @license   https://creativecommons.org/licenses/by-sa/4.0/ CC BY-SA 4.0
- * @copyright 2016-2026 SublimeStar.com Walerian Walawski © All Rights Reserved.
+ * @license   MPL-2.0 (Mozilla Public License v2.0), see LICENSE.md or https://w87.eu/mpl-2.0.html
+ * @copyright ©2016-2026 SublimeStar.com Walerian Walawski
  */
 
 class PP
 {
+    /** ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✏️ https://w87.eu/?v=2026.12.12 ━━━
+     * Class constants & configuration
+     * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+
     public const MB = 1048576;
     public const GB = 1073741824;
-    public const PASSWORD_SALT = 'Łódź ęąćŹŻŁóśń LOL :-)';
+    public const PASSWORD_SALT = 'śEń—ſŁódź ƒęą▒▒ćǽǾǿńžł▒ŁżŻŹǻǼÓŹŽŻó⊛ L⊝⊕L! :-)';
     public const DAYS_IN_SEC = [1 => 86400, 2 => 172800, 3 => 259200, 4 => 345600, 5 => 432000, 6 => 518400, 7 => 604800, 8 => 691200, 9 => 777600, 10 => 864000, 11 => 940800, 12 => 1020800, 13 => 1106400, 14 => 1209600, 15 => 1296000, 30 => 2592000, 60 => 5184000, 90 => 7776000, 100 => 8640000, 180 => 15552000, 365 => 31536000];
-    public const WHITE_CHARS = ["\n", "\r", "\t", ' ', ' '];
+    public const WHITE_CHARS = ["\n", "\r", "\t", ' ', ' ', ' '];
     public const BYTES_UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
 
     public static $conf = [
@@ -54,7 +57,6 @@ https://sublimestar.com/
             'pass'    => '',
             'name'    => 'pp',
             'charset' => 'utf8',
-            'name'    => 'pp',
             'prefix'  => '',
         ],
         'path' => [ // No tailing slashes
@@ -94,32 +96,59 @@ https://sublimestar.com/
         // Base path, symlink resolved (no tailing slash)
         $this->path = realpath('.');
 
+        // Entire initial configuration object
+        $this->conf = json_decode(json_encode(self::$conf), false);
+
         return $this;
     }
 
     /**
      * Get the general config. var. (single arg.) or set it (two args.)
      *
-     * @param  string $key — key in $config
-     * @param  mixed $value — sets the key value if not null
-     * @return mixed value for the $key (also if setting a new one)
+     * @param  null|string|array $key — key in $config, or an array of nested keys, e.g ['db', 'user']. Entire $conf if null.
+     * @param  mixed $value — sets the key value
+     * @return mixed value of the $key (also if setting a new one). $conf's ARRAYS are returned as OBJECTS!
      */
+    public static function conf($key = null, $value = null){
+        if($key === null) return json_decode(json_encode(self::$conf), false);
+        if(is_array($key) && count($key) === 0) return null;
 
-    public static function conf($key, $value = null){
-        if($value === null){
-            return self::$conf[$key] ?? null;
+        // @TODO: more tests and validations for nested keys; setting nested keys should traverse the array structure and create intermediate arrays if necessary.
+
+        if(func_num_args() === 1){
+            if(is_array($key)){
+                $value = self::$conf[$key[0]] ?? null;
+                if(!is_array($value)) return $value;
+                foreach($key as $k){
+                    if(isset($value[$k])){
+                        $value = $value[$k];
+                    }else{
+                        $value = null;
+                        break;
+                    }
+                }
+                return is_array($value) ? json_decode(json_encode($value), false) : $value;
+            }
+            if(isset(self::$conf[$key])){
+                if(is_array(self::$conf[$key])) return json_decode(json_encode(self::$conf[$key]), false);
+                return self::$conf[$key];
+            }
+            return null;
         }else{
             self::$conf[$key] = $value;
             return self::$conf[$key];
         }
     }
 
+    /** ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✏️ https://w87.eu/?v=2026.12.12 ━━━
+     * Memcached helpers
+     * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+
     /**
      * Memcached: new instance (persistent)
      * 
      * @param  string $instance — persistent instance ID
      */
-    
     public static function mcNew($instance = null) {
         $instance = null === $instance ? self::$conf['app'] : $instance;
 
@@ -138,7 +167,6 @@ https://sublimestar.com/
      *
      * @param  string $key — key name
      */
-    
     public static function mcGet($key){
         global $memCached;
         return $memCached->get(self::$conf['app'].":$key");
@@ -151,10 +179,9 @@ https://sublimestar.com/
      * @param  mixed   $value
      * @param  integer $time
      */
-    
     public static function mcSet($key, $value='', $time=30){
         global $memCached;
-        return $memCached->set(self::$conf['app'].":$key", $value, $_SERVER['REQUEST_TIME'] + $time);
+        return $memCached->set(self::$conf['app'].":$key", $value, time() + $time);
     }
     
     /**
@@ -164,7 +191,6 @@ https://sublimestar.com/
      * @param  mixed   $value
      * @param  integer $time
      */
-    
     public static function mcSetM($key, $value='', $time=5){
         global $memCached;
         return $memCached->set(self::$conf['app'].":$key", $value, ( $_SERVER['REQUEST_TIME'] + ( $time * 60 ) ) );
@@ -177,7 +203,6 @@ https://sublimestar.com/
      * @param  mixed   $value
      * @param  integer $time
      */
-    
     public static function mcSetH($key, $value='', $time=4){
         global $memCached;
         return $memCached->set(self::$conf['app'].":$key", $value, ( $_SERVER['REQUEST_TIME'] + ( $time * 3600 ) ) );
@@ -190,7 +215,6 @@ https://sublimestar.com/
      * @param  mixed   $value
      * @param  integer $time
      */
-    
     public static function mcSetD($key, $value='', $time=7){
         global $memCached;
         return $memCached->set(self::$conf['app'].":$key", $value, ( $_SERVER['REQUEST_TIME'] + ( $time * 86400 ) ) );
@@ -201,47 +225,14 @@ https://sublimestar.com/
      * 
      * @param  string  $key — key name
      */
-    
     public static function mcDel($key){
         global $memCached;
         return $memCached->delete(self::$conf['app'].":$key");
     }
-    
-    /**
-     * Send an e-mail
-     *
-     * @return bool
-     */
-    
-    public static function email($name, $email, $subject, $content, $reName='', $reEmail='', $notify=''): bool{
-        $conf = self::$conf['email'];
 
-        $nameRe = ($reName === '') ? $conf['reName'] : $reName;
-        $reply  = ($reEmail === '') ? $conf['reEmail'] : $reEmail;
-        $notify = ($notify === '') ? $conf['notify'] : $notify;
-        $notify = empty($notify) ? '' : "\nDisposition-Notification-To: $notify";
-        
-        $from  = '=?UTF-8?B?'.base64_encode($nameRe).'?= <'.$conf['from'].'>';
-        $reply = '=?UTF-8?B?'.base64_encode($nameRe).'?= <'.$reply.'>';
-
-        return mail('=?UTF-8?B?'.base64_encode($name).'?= <'.$email.'>','=?UTF-8?B?'.base64_encode($subject).'?=',$content.$conf['footer'],
-'MIME-Version: 1.0
-Content-Type: text/plain; charset=UTF-8
-Content-Transfer-Encoding: 8bit
-From: '.$from.'
-Reply-To: '.$reply.$notify.'
-User-Agent: pp.w87.eu Email
-X-Mailer: pp.w87.eu Email
-X-MTK: https://api.sublimestar.com/mtk.out?in='.self::$conf['app'].'-ppW87euEmail-'.$_SERVER['REQUEST_TIME']);
-    }
-
-    public static function sleep($milisecondsMin = 1000, $milisecondsMax = null){
-        return usleep($milisecondsMax === null ? $milisecondsMin : rand($milisecondsMin, $milisecondsMax));
-    }
-
-    /** ------------------------------------------------- https://w87.eu/?v=2023.08.20 ----
-     * Texts
-     * ------------------------------------------------------------------------------------ */
+    /** ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✏️ https://w87.eu/?v=2026.12.12 ━━━
+     * String operations
+     * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
     
     /**
      * Strip whitespace (or other characters) from the beginning and end of a string and all repeated spaces in it.
@@ -249,7 +240,6 @@ X-MTK: https://api.sublimestar.com/mtk.out?in='.self::$conf['app'].'-ppW87euEmai
      * @param  mixed $string — string to trim
      * @return string
      */
-
     public static function trim($string, string $characters = " \n\r\t\v\0"): string {
         return trim(preg_replace('`\s\s+`', ' ', $string), $characters);
     }
@@ -272,30 +262,61 @@ X-MTK: https://api.sublimestar.com/mtk.out?in='.self::$conf['app'].'-ppW87euEmai
         return $string;
     }
 
-    /** ------------------------------------------------- https://w87.eu/?v=2023.08.20 ----
-     * URLs
-     * ------------------------------------------------------------------------------------ */
-
     public static function removeAccent($str): string {
-        $a = ['À', 'Á', 'Â', 'Ã', 'Ä', 'Å', 'Æ', 'Ç', 'È', 'É', 'Ê', 'Ë', 'Ì', 'Í', 'Î', 'Ï', 'Ð', 'Ñ', 'Ò', 'Ó', 'Ô', 'Õ', 'Ö', 'Ø', 'Ù', 'Ú', 'Û', 'Ü', 'Ý', 'ß', 'à', 'á', 'â', 'ã', 'ä', 'å', 'æ', 'ç', 'è', 'é', 'ê', 'ë', 'ì', 'í', 'î', 'ï', 'ñ', 'ò', 'ó', 'ô', 'õ', 'ö', 'ø', 'ù', 'ú', 'û', 'ü', 'ý', 'ÿ', 'Ā', 'ā', 'Ă', 'ă', 'Ą', 'ą', 'Ć', 'ć', 'Ĉ', 'ĉ', 'Ċ', 'ċ', 'Č', 'č', 'Ď', 'ď', 'Đ', 'đ', 'Ē', 'ē', 'Ĕ', 'ĕ', 'Ė', 'ė', 'Ę', 'ę', 'Ě', 'ě', 'Ĝ', 'ĝ', 'Ğ', 'ğ', 'Ġ', 'ġ', 'Ģ', 'ģ', 'Ĥ', 'ĥ', 'Ħ', 'ħ', 'Ĩ', 'ĩ', 'Ī', 'ī', 'Ĭ', 'ĭ', 'Į', 'į', 'İ', 'ı', 'Ĳ', 'ĳ', 'Ĵ', 'ĵ', 'Ķ', 'ķ', 'Ĺ', 'ĺ', 'Ļ', 'ļ', 'Ľ', 'ľ', 'Ŀ', 'ŀ', 'Ł', 'ł', 'Ń', 'ń', 'Ņ', 'ņ', 'Ň', 'ň', 'ŉ', 'Ō', 'ō', 'Ŏ', 'ŏ', 'Ő', 'ő', 'Œ', 'œ', 'Ŕ', 'ŕ', 'Ŗ', 'ŗ', 'Ř', 'ř', 'Ś', 'ś', 'Ŝ', 'ŝ', 'Ş', 'ş', 'Š', 'š', 'Ţ', 'ţ', 'Ť', 'ť', 'Ŧ', 'ŧ', 'Ũ', 'ũ', 'Ū', 'ū', 'Ŭ', 'ŭ', 'Ů', 'ů', 'Ű', 'ű', 'Ų', 'ų', 'Ŵ', 'ŵ', 'Ŷ', 'ŷ', 'Ÿ', 'Ź', 'ź', 'Ż', 'ż', 'Ž', 'ž', 'ſ', 'ƒ', 'Ơ', 'ơ', 'Ư', 'ư', 'Ǎ', 'ǎ', 'Ǐ', 'ǐ', 'Ǒ', 'ǒ', 'Ǔ', 'ǔ', 'Ǖ', 'ǖ', 'Ǘ', 'ǘ', 'Ǚ', 'ǚ', 'Ǜ', 'ǜ', 'Ǻ', 'ǻ', 'Ǽ', 'ǽ', 'Ǿ', 'ǿ'];
-        $b = ['A', 'A', 'A', 'A', 'A', 'A', 'AE', 'C', 'E', 'E', 'E', 'E', 'I', 'I', 'I', 'I', 'D', 'N', 'O', 'O', 'O', 'O', 'O', 'O', 'U', 'U', 'U', 'U', 'Y', 's', 'a', 'a', 'a', 'a', 'a', 'a', 'ae', 'c', 'e', 'e', 'e', 'e', 'i', 'i', 'i', 'i', 'n', 'o', 'o', 'o', 'o', 'o', 'o', 'u', 'u', 'u', 'u', 'y', 'y', 'A', 'a', 'A', 'a', 'A', 'a', 'C', 'c', 'C', 'c', 'C', 'c', 'C', 'c', 'D', 'd', 'D', 'd', 'E', 'e', 'E', 'e', 'E', 'e', 'E', 'e', 'E', 'e', 'G', 'g', 'G', 'g', 'G', 'g', 'G', 'g', 'H', 'h', 'H', 'h', 'I', 'i', 'I', 'i', 'I', 'i', 'I', 'i', 'I', 'i', 'IJ', 'ij', 'J', 'j', 'K', 'k', 'L', 'l', 'L', 'l', 'L', 'l', 'L', 'l', 'l', 'l', 'N', 'n', 'N', 'n', 'N', 'n', 'n', 'O', 'o', 'O', 'o', 'O', 'o', 'OE', 'oe', 'R', 'r', 'R', 'r', 'R', 'r', 'S', 's', 'S', 's', 'S', 's', 'S', 's', 'T', 't', 'T', 't', 'T', 't', 'U', 'u', 'U', 'u', 'U', 'u', 'U', 'u', 'U', 'u', 'U', 'u', 'W', 'w', 'Y', 'y', 'Y', 'Z', 'z', 'Z', 'z', 'Z', 'z', 's', 'f', 'O', 'o', 'U', 'u', 'A', 'a', 'I', 'i', 'O', 'o', 'U', 'u', 'U', 'u', 'U', 'u', 'U', 'u', 'U', 'u', 'A', 'a', 'AE', 'ae', 'O', 'o'];
-        return str_replace($a, $b, $str);
+        $from = ['À', 'Á', 'Â', 'Ã', 'Ä', 'Å', 'Æ', 'Ç', 'È', 'É', 'Ê', 'Ë', 'Ì', 'Í', 'Î', 'Ï', 'Ð', 'Ñ', 'Ò', 'Ó', 'Ô', 'Õ', 'Ö', 'Ø', 'Ù', 'Ú', 'Û', 'Ü', 'Ý', 'ß', 'à', 'á', 'â', 'ã', 'ä', 'å', 'æ', 'ç', 'è', 'é', 'ê', 'ë', 'ì', 'í', 'î', 'ï', 'ñ', 'ò', 'ó', 'ô', 'õ', 'ö', 'ø', 'ù', 'ú', 'û', 'ü', 'ý', 'ÿ', 'Ā', 'ā', 'Ă', 'ă', 'Ą', 'ą', 'Ć', 'ć', 'Ĉ', 'ĉ', 'Ċ', 'ċ', 'Č', 'č', 'Ď', 'ď', 'Đ', 'đ', 'Ē', 'ē', 'Ĕ', 'ĕ', 'Ė', 'ė', 'Ę', 'ę', 'Ě', 'ě', 'Ĝ', 'ĝ', 'Ğ', 'ğ', 'Ġ', 'ġ', 'Ģ', 'ģ', 'Ĥ', 'ĥ', 'Ħ', 'ħ', 'Ĩ', 'ĩ', 'Ī', 'ī', 'Ĭ', 'ĭ', 'Į', 'į', 'İ', 'ı', 'Ĳ', 'ĳ', 'Ĵ', 'ĵ', 'Ķ', 'ķ', 'Ĺ', 'ĺ', 'Ļ', 'ļ', 'Ľ', 'ľ', 'Ŀ', 'ŀ', 'Ł', 'ł', 'Ń', 'ń', 'Ņ', 'ņ', 'Ň', 'ň', 'ŉ', 'Ō', 'ō', 'Ŏ', 'ŏ', 'Ő', 'ő', 'Œ', 'œ', 'Ŕ', 'ŕ', 'Ŗ', 'ŗ', 'Ř', 'ř', 'Ś', 'ś', 'Ŝ', 'ŝ', 'Ş', 'ş', 'Š', 'š', 'Ţ', 'ţ', 'Ť', 'ť', 'Ŧ', 'ŧ', 'Ũ', 'ũ', 'Ū', 'ū', 'Ŭ', 'ŭ', 'Ů', 'ů', 'Ű', 'ű', 'Ų', 'ų', 'Ŵ', 'ŵ', 'Ŷ', 'ŷ', 'Ÿ', 'Ź', 'ź', 'Ż', 'ż', 'Ž', 'ž', 'ſ', 'ƒ', 'Ơ', 'ơ', 'Ư', 'ư', 'Ǎ', 'ǎ', 'Ǐ', 'ǐ', 'Ǒ', 'ǒ', 'Ǔ', 'ǔ', 'Ǖ', 'ǖ', 'Ǘ', 'ǘ', 'Ǚ', 'ǚ', 'Ǜ', 'ǜ', 'Ǻ', 'ǻ', 'Ǽ', 'ǽ', 'Ǿ', 'ǿ'];
+        $to = ['A', 'A', 'A', 'A', 'A', 'A', 'AE', 'C', 'E', 'E', 'E', 'E', 'I', 'I', 'I', 'I', 'D', 'N', 'O', 'O', 'O', 'O', 'O', 'O', 'U', 'U', 'U', 'U', 'Y', 's', 'a', 'a', 'a', 'a', 'a', 'a', 'ae', 'c', 'e', 'e', 'e', 'e', 'i', 'i', 'i', 'i', 'n', 'o', 'o', 'o', 'o', 'o', 'o', 'u', 'u', 'u', 'u', 'y', 'y', 'A', 'a', 'A', 'a', 'A', 'a', 'C', 'c', 'C', 'c', 'C', 'c', 'C', 'c', 'D', 'd', 'D', 'd', 'E', 'e', 'E', 'e', 'E', 'e', 'E', 'e', 'E', 'e', 'G', 'g', 'G', 'g', 'G', 'g', 'G', 'g', 'H', 'h', 'H', 'h', 'I', 'i', 'I', 'i', 'I', 'i', 'I', 'i', 'I', 'i', 'IJ', 'ij', 'J', 'j', 'K', 'k', 'L', 'l', 'L', 'l', 'L', 'l', 'L', 'l', 'l', 'l', 'N', 'n', 'N', 'n', 'N', 'n', 'n', 'O', 'o', 'O', 'o', 'O', 'o', 'OE', 'oe', 'R', 'r', 'R', 'r', 'R', 'r', 'S', 's', 'S', 's', 'S', 's', 'S', 's', 'T', 't', 'T', 't', 'T', 't', 'U', 'u', 'U', 'u', 'U', 'u', 'U', 'u', 'U', 'u', 'U', 'u', 'W', 'w', 'Y', 'y', 'Y', 'Z', 'z', 'Z', 'z', 'Z', 'z', 's', 'f', 'O', 'o', 'U', 'u', 'A', 'a', 'I', 'i', 'O', 'o', 'U', 'u', 'U', 'u', 'U', 'u', 'U', 'u', 'U', 'u', 'A', 'a', 'AE', 'ae', 'O', 'o'];
+        return str_replace($from, $to, preg_replace('/\p{M}/u', '', mb_scrub($str, 'UTF-8')));
     }
 
-    public static function slug($str, $placeholder='default', $length = 256): string {
-        $str = trim(preg_replace(['`[^a-z0-9]`', '`[-]+`'], '-', mb_strtolower(self::removeAccent($str))), '-');
-        return self::shortenStr(($str == '') ? $placeholder : $str, $length, 0, '');
+    public static function basicSlug($str, $fallback='default', $maxLength = 256, $c = '-'): string {
+        $quotedC = preg_quote($c, '`');
+        $str = trim(preg_replace(['`[^a-z0-9]`', "`{$quotedC}+`"], $c, mb_strtolower(self::removeAccent($str))), $c);
+        return ($str === '') ? $fallback : trim(self::shortenStr($str, $maxLength, 0, ''), $c);
     }
 
-    public static function redirect($url, $code = 307){
-        header("Location: $url", true, $code);
-        exit("Redirecting to <a href=\"$url\">$url</a>");
+    /**
+     * URL-friendly slug from a given text
+     * 
+     * @about  Generates a URL-friendly slug from the given text, ensuring it is safe for use in URLs.
+     * @param  string $text
+     * @param  int    $maxLength Maximum length of the generated slug.
+     * @param  string $fallback  Fallback value to use if the generated slug is empty.
+     * @param  string $c         Character to use as a separator in the slug.
+     * @return string
+     */
+    public static function slug(string $text, string $fallback = 'content', int $maxLength = 128, string $c = '-'): string {
+        // Strip any malformed UTF-8 bytes so intl and /u regexes never fail
+        $text = mb_scrub($text, 'UTF-8');
+
+        // Edge case - if the input text is empty, immediately return the fallback value
+        if ($text === '') return $fallback;
+
+        // Fallback method if the intl extension is not loaded, ensuring basic URL-friendly conversion.
+        if(!extension_loaded('intl')) return self::basicSlug($text, $fallback, $maxLength, $c);
+
+        $slug = transliterator_transliterate('NFKD; Any-Latin; Latin-ASCII; [:Nonspacing Mark:] Remove; NFC', $text);
+
+        // Fallback to normalizer or original $text if transliteration failed
+        if ($slug === false || $slug === '') {
+            $slug = self::removeAccent(normalizer_normalize($text, Normalizer::FORM_KD));
+            if ($slug === false || $slug === '') {
+                $slug = self::removeAccent($text);
+            }
+        }
+        
+        // Lowercase, replace non-alphanumerics with $c, deduplicate $c, and trim it from both ends
+        $quotedC = preg_quote($c, '`');
+        $slug = trim(preg_replace(['`[^a-z0-9]+`u', "`{$quotedC}+`"], [$c, $c], mb_strtolower($slug, 'UTF-8')), $c);
+
+        if ($slug === '') return $fallback;
+
+        return strlen($slug) > $maxLength ? trim(substr($slug, 0, $maxLength), $c) : $slug;
     }
-
-    /** ------------------------------------------------- https://w87.eu/?v=2023.08.20 ----
-     * Humanizing
-     * ------------------------------------------------------------------------------------ */
-
+    
+    /** ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✏️ https://w87.eu/?v=2026.02.12 ━━━
+     * Humanizing methods for domains, bytes, and dates
+     * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    
     public static function humanDomain($domain): string {
         $domain = mb_strtolower($domain);
         return ucfirst((mb_substr($domain, 0, 4) === 'www.') ? mb_substr($domain, 4) : $domain);
@@ -307,16 +328,51 @@ X-MTK: https://api.sublimestar.com/mtk.out?in='.self::$conf['app'].'-ppW87euEmai
      * @param  integer $filesize
      * @return string
      */
-
     public static function humanBytes($filesize, $dec = 2): string {
         for($i = 0; $filesize >= 1024; $i++){
             $filesize /= 1024;
         }
         return round($filesize, $dec).' '.self::BYTES_UNITS[$i];
     }
+    
+    /**
+     * Convert human readable format filesize to bytes in integer form.
+     * Based on https://stackoverflow.com/a/11807179/7057874
+     *
+     * @author John V., Walerian Walawski
+     */
+    public static function converStringSizeToInt($from) {
+        $from   = str_replace([',', 'BYTES', 'BYTE'], ['.', 'B', 'B'], strtoupper($from));
+        $from   = preg_replace('`[^\dBKMGTP.]`', '', $from);
+        $number = substr($from, 0, -2);
+        $suffix = substr($from, -2);
+
+        // B or no suffix
+        if(is_numeric(substr($suffix, 0, 1))){
+            return preg_replace('/[^\d]/', '', $from);
+        }
+
+        $exponent = array_flip(self::BYTES_UNITS)[$suffix] ?? null;
+        if($exponent === null){
+            return null;
+        }
+
+        return round($number * (1024 ** $exponent));
+    }
+    
 
     public static function humanDate($timestamp = null): string {
         return date(self::$conf['date']['full'], $timestamp ?? $_SERVER['REQUEST_TIME']);
+    }
+    
+    /** ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✏️ https://w87.eu/?v=2026.12.12 ━━━
+     * Other utility methods
+     * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+    
+    public static function redirect($reason, $url, $code = 307){
+        header("X-PP-Redirect-Reason: $reason", false);
+        header("Location: $url", true, $code);
+        exit("$reason. Redirecting to <a href=\"$url\">$url</a>");
     }
 
     /**
@@ -327,7 +383,6 @@ X-MTK: https://api.sublimestar.com/mtk.out?in='.self::$conf['app'].'-ppW87euEmai
      *
      * @return bool
      */
-
     public static function rm($path, $safe): bool {
 
         if(str_starts_with($path, $safe) && $path !== $safe){
@@ -351,6 +406,41 @@ X-MTK: https://api.sublimestar.com/mtk.out?in='.self::$conf['app'].'-ppW87euEmai
             'full'  => $avg,
         ];
     }
+
+    /**
+     * Global vars. validation / getting
+     * 
+     * @param  string  $array  — which global?
+     * @param  string  $name   — key name
+     * @param  mixed   $value  — if not null, global var. must have this value
+     * @param  integer $length — if not null, global var. must have this string length
+     * @param  string  $type   — if not null, global var. must pass validation for type numeric | email
+     * 
+     * @return string|null
+     */
+    public static function _(string $array, string $name='', $value=null, $length=null, $type=null){
+        $globals = [
+            'get' => $_GET,
+            'post' => $_POST,
+            'files' => $_FILES,
+            'cookie' => $_COOKIE,
+            'session' => $_SESSION ?? [], // Session may not be started
+        ];
+
+        if(!isset($globals[$array][$name])) return null;
+        if($value && $globals[$array][$name] != $value) return null;
+        if($length && mb_strlen(trim($globals[$array][$name])) < $length) return null;
+        if($type && $type === 'numeric' && !is_numeric($globals[$array][$name])) return null;
+        if($type && $type === 'domain' && !filter_var(gethostbyname($globals[$array][$name]), FILTER_VALIDATE_IP)) return null;
+        if($type && $type === 'email' && (!filter_var($globals[$array][$name], FILTER_VALIDATE_EMAIL) || !checkdnsrr(explode('@', $globals[$array][$name])[1], 'MX')) ) return null;
+        // TODO: more types
+    
+        return $globals[$array][$name];
+    }
+    
+    /** ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✏️ https://w87.eu/?v=2026.12.12 ━━━
+     * Debugging utilities and display methods
+     * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
     /**
      * Compact version of function var_export (for logs etc.)
@@ -381,74 +471,11 @@ X-MTK: https://api.sublimestar.com/mtk.out?in='.self::$conf['app'].'-ppW87euEmai
      * 
      * @return int|false
      */
-
     public static function log($file, $type, $info, $export = []): int {
         $date = date(self::$conf['date']['full']);
         $dump = empty($export) ? '' : self::var($export)."\n";
         return file_put_contents(self::$conf['path']['logs']."/$type.log", "$date → $info\n$file\n$dump\n", FILE_APPEND);
     }
-
-    /**
-     * Convert human readable format filesize to bytes.
-     * Based on https://stackoverflow.com/a/11807179/7057874
-     *
-     * @author John V., Walerian Walawski
-     */
-    
-    public static function converStringSizeToInt($from) {
-        $from   = str_replace([',', 'BYTES', 'BYTE'], ['.', 'B', 'B'], strtoupper($from));
-        $from   = preg_replace('`[^\dBKMGTP.]`', '', $from);
-        $number = substr($from, 0, -2);
-        $suffix = substr($from, -2);
-
-        // B or no suffix
-        if(is_numeric(substr($suffix, 0, 1))){
-            return preg_replace('/[^\d]/', '', $from);
-        }
-
-        $exponent = array_flip(self::BYTES_UNITS)[$suffix] ?? null;
-        if($exponent === null){
-            return null;
-        }
-
-        return round($number * (1024 ** $exponent));
-    }
-    
-    /**
-     * Global vars. validation / getting
-     * 
-     * @param  string  $array  — which global?
-     * @param  string  $name   — key name
-     * @param  mixed   $value  — if not null, global var. must have this value
-     * @param  integer $length — if not null, global var. must have this string length
-     * @param  string  $type   — if not null, global var. must pass validation for type numeric | email
-     * 
-     * @return string|null
-     */
-
-    public static function _(string $array, string $name='', $value=null, $length=null, $type=null){
-        $globals = [
-            'get' => $_GET,
-            'post' => $_POST,
-            'files' => $_FILES,
-            'cookie' => $_COOKIE,
-            'session' => $_SESSION ?? [], // Session may not be started
-        ];
-
-        if(!isset($globals[$array][$name])) return null;
-        if($value && $globals[$array][$name] != $value) return null;
-        if($length && mb_strlen(trim($globals[$array][$name])) < $length) return null;
-        if($type && $type === 'numeric' && !is_numeric($globals[$array][$name])) return null;
-        if($type && $type === 'domain' && !filter_var(gethostbyname($globals[$array][$name]), FILTER_VALIDATE_IP)) return null;
-        if($type && $type === 'email' && (!filter_var($globals[$array][$name], FILTER_VALIDATE_EMAIL) || !checkdnsrr(explode('@', $globals[$array][$name])[1], 'MX')) ) return null;
-        // TODO: more types
-    
-        return $globals[$array][$name];
-    }
-
-    /** ------------------------------------------------- https://w87.eu/?v=2025.07.06 ----
-     * Displaying text
-     * ------------------------------------------------------------------------------------ */
     
     /**
      * Format text for debug title, output example ($length = 64):
@@ -499,13 +526,13 @@ X-MTK: https://api.sublimestar.com/mtk.out?in='.self::$conf['app'].'-ppW87euEmai
 
         return $obPush;
     }
-
-    /** ------------------------------------------------- https://w87.eu/?v=2026.02.12 ----
+    
+    /** ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✏️ https://w87.eu/?v=2026.12.12 ━━━
      * DataBase wrappers
      * 
      * 👉 NOTE: all methods use global $ppDb, which should be set to an instance of PPdb.
      *    This instance is included in a comment block at the end of this file.
-     * ------------------------------------------------------------------------------------ */
+     * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
     
     // Run a DB query. Returns false on error or PDOStatement on success (even for non-SELECT queries).
     public static function db(string $sql, array|null $args = null){
@@ -650,10 +677,13 @@ ARGS:    ".PP::var($args, true));
  * ✅ Example of use:
  * ------------------------------------------------------------------------------------
 
+// New PP instance (starting the application)
+$pp = new PP(['app' => 'my-test-app']);
+
 // DB
 
 try {
-    $ppDb = new PPdb(PP::$conf['db']['connect'].';dbname='.PP::$conf['db']['name'].';charset='.PP::$conf['db']['charset'], PP::$conf['db']['user'], PP::$conf['db']['pass'], [
+    $ppDb = new PPdb($pp->conf->db->connect.';dbname='.$pp->conf->db->name.';charset='.$pp->conf->db->charset, $pp->conf->db->user, $pp->conf->db->pass, [
         PDO::ATTR_ERRMODE                  => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE       => PDO::FETCH_ASSOC,
         PDO::ATTR_PERSISTENT               => true,
@@ -662,8 +692,8 @@ try {
         PDO::MYSQL_ATTR_FOUND_ROWS         => true
     ]);
     if($ppDb){
-        $ppDb->prefix = PP::$conf['db']['prefix'] ?? '';
-        $ppDb->exec('USE '.PP::$conf['db']['name']);
+        $ppDb->prefix = $pp->conf->db->prefix ?? '';
+        $ppDb->exec('USE '.$pp->conf->db->name);
     }
 }catch(Exception $e){
     PP::log(__FILE__.':'. __LINE__, 'db-error', "PPdb Connection Exception: ".$e->getMessage());
@@ -671,8 +701,8 @@ try {
 
 // Some other examples:
 
-$pp = new PP(['app' => 'my-test-app']);
 echo $pp->request.'<br>';
+echo $pp->conf->app.'<br>';
 echo PP::humanDate().' '.PP::_('get', 'test');
 
 var_dump(PP::dbAll('SELECT * FROM `announcements` LIMIT 3'));
