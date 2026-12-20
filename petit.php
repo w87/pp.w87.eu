@@ -7,7 +7,7 @@
  * A set of useful methods and variables
  *  
  * @package   pp.w87.eu
- * @version   2026.12.12
+ * @version   2026.12.20
  * @see       https://app.w87.eu/codeInfo?app=pp.w87.eu&file=petit.php
  * @see       https://pp.w87.eu/
  * @author    Walerian Walawski <https://w87.eu/?contact>
@@ -438,7 +438,7 @@ https://sublimestar.com/
         return $globals[$array][$name];
     }
     
-    /** ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✏️ https://w87.eu/?v=2026.12.12 ━━━
+    /** ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✏️ https://w87.eu/?v=2026.12.20 ━━━
      * Debugging utilities and display methods
      * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
@@ -499,14 +499,14 @@ https://sublimestar.com/
     }
 
     /**
-     * Display debug — start debugging session. Returns filler to be used with each echo to push OB to the client.
+     * Debug display — start a debugging session. Returns filler to be used with each echo to push OB to the client.
      * 
      * @param  string  $title
      * @param  string  $subtitle
      * 
      * @return string
      */
-    public static function displayDebug(string $title, string $subtitle){
+    public static function debugDisplay(string $title, string $subtitle){
         // PHP settings
         error_reporting(E_ALL);
         ini_set('display_errors', 1);
@@ -525,6 +525,25 @@ https://sublimestar.com/
         echo self::textTitle($title, $subtitle).$obPush;
 
         return $obPush;
+    }
+    
+    /**
+     * Debug check — display the result of a check with a label and optional error information.
+     * Use in a manner:
+     * ```php
+     * PP::debugCheck('Check user session', isUserLoggedIn());
+     * ```
+     * 
+     * @param  string  $label — description of the check
+     * @param  mixed   $result — result of the check (true/false)
+     * 
+     * @return void
+     */
+    public static function debugCheck(mixed $label, $result = null) {
+        global $obPush;
+        echo ($result ? "[ ✅ DONE ] " : "[ ❌ FAIL ] ") . $label;
+        if (!$result) $err = error_get_last();
+        echo isset($err['message']) ? "\t\t\t💬 Last error: [{$err['type']}] {$err['message']}, file: {$err['file']}:{$err['line']}$obPush\n" : "$obPush\n";
     }
     
     /** ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✏️ https://w87.eu/?v=2026.12.12 ━━━
